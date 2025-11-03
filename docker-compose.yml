@@ -1,0 +1,46 @@
+version: '3.9'
+
+services:
+  mysql_primario:
+    image: mysql:8.0.30-debian
+    container_name: mysql_primario
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: Replicacion_planazo
+    command: >
+      --server-id=1
+      --log-bin=mysql-bin
+      --gtid_mode=ON
+      --enforce-gtid-consistency=ON
+      --log_replica_updates=ON
+      --binlog_format=ROW
+    ports:
+      - "3308:3306"
+    volumes:
+      - datos_primario:/var/lib/mysql
+
+  mysql_secundario:
+    image: mysql:8.0.30-debian
+    container_name: Replicacion_secundario
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+    depends_on:
+      - mysql_primario
+    command: >
+      --server-id=2
+      --relay-log=mysql-relay-bin
+      --gtid_mode=ON
+      --enforce-gtid-consistency=ON
+      --log_replica_updates=ON
+      --read-only=ON
+      --log-bin=mysql-bin
+      --binlog-format=row
+      --binlog-expire-logs-seconds=604800
+    ports:
+      - "3309:3306"
+    volumes:
+      - datos_secundario:/var/lib/mysql
+
+volumes:
+  datos_primario:
+  datos_secundario:
